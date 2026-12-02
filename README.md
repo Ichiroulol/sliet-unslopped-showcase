@@ -141,7 +141,7 @@ Planned areas for further iteration (not yet implemented):
 ## Links and repository notice
 
 - Live application: [https://sliet.xyz](https://sliet.xyz)
-- GitHub profile: `[Add GitHub profile URL]`
+- GitHub profile: [https://github.com/BhavyaJyotiSingh](https://github.com/BhavyaJyotiSingh)
 - LinkedIn: `[Add LinkedIn URL]`
 - Contact: `[Add contact email]`
 
