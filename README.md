@@ -142,7 +142,5 @@ Planned areas for further iteration (not yet implemented):
 
 - Live application: [https://sliet.xyz](https://sliet.xyz)
 - GitHub profile: [https://github.com/Ichiroulol](https://github.com/Ichiroulol)
-- LinkedIn: `[Add LinkedIn URL]`
-- Contact: `[Add contact email]`
 
 This repository is a public product and architecture showcase containing documentation and sanitized visual assets only. The application source code is maintained separately in a private repository. SLIET Unslopped is an independent student project and is not the official website of Sant Longowal Institute of Engineering and Technology (`sliet.ac.in`).
