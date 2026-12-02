@@ -1,0 +1,8 @@
+# OS & Editor clutter
+Thumbs.db
+Desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.tmp
+*.bak
