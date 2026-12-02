@@ -31,7 +31,7 @@ The Notice Centre aggregates circulars from `sliet.ac.in`, archives attached PDF
 
 ### Nyan (SLIET AI): Evidence-backed campus assistant
 
-<!-- Pending authenticated demo capture: assets/screenshots/ai-assistant.png -->
+![Nyan SLIET AI assistant](assets/screenshots/ai-assistant.png)
 
 Nyan answers questions about SLIET notices, examinations, admissions, fees, hostels, and campus policies for signed-in users. It retrieves relevant passages from indexed circulars and official SLIET pages, then attaches numbered citations (`[1]`, `[2]`) that link directly to the underlying source.
 
