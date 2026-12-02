@@ -26,34 +26,34 @@ Chosen approach: Extract digital text from every page first. Pages that already 
 
 Why and trade-offs: This keeps normal text PDFs free of vision-model calls while still making scanned circulars and tables searchable for Nyan and notice summaries. The trade-off is extra PDF preprocessing logic to merge digital and transcribed pages back in order, and handwritten or low-resolution scans can still contain illegible sections.
 
-## 4. Intent filtering and scoped answer caching
+## 4. Intent filtering and scoped in-memory answer caching
 
 Problem: Sending every user message through query embedding, database retrieval, and answer generation burns API quota and adds wait time even when a user says hello or asks an unrelated general question.
 
-Chosen approach: Classify intent before retrieval so small talk, out-of-scope questions, and ambiguous queries receive immediate lightweight responses. For valid SLIET questions, cache answers keyed by the question, academic scope, and retrieval state.
+Chosen approach: Classify intent before retrieval so small talk, out-of-scope questions, and ambiguous queries receive immediate lightweight responses. For valid SLIET questions, use a bounded in-memory cache keyed by the user, recent conversation context, question, academic scope, and retrieval index version.
 
-Why and trade-offs: Filtering intent early reserves embedding and retrieval work for institutional questions, and caching avoids repeating identical synthesis work for common campus questions. Caching introduces scope and freshness constraints, so the cache keys include the student's targeting scope and updates when the underlying document index changes.
+Why and trade-offs: Filtering intent early reserves embedding and retrieval work for institutional questions, and caching avoids repeating identical synthesis work within an active user session on a warm server instance. Because serverless instances do not share in-memory state, cache hits are local to each warm instance, and keying on the retrieval index version prevents stale replies after new notices are ingested.
 
-## 5. Combining indexed documents with live official-site search
+## 5. Combining indexed documents with live web search
 
-Problem: Pre-indexed documents give Nyan reliable source text and citations, but scheduled polling means very recent updates or general comparison questions (such as comparing SLIET with another engineering institute) may not be in the local index yet.
+Problem: Pre-indexed documents give Nyan reliable source text and citations, but scheduled polling means very recent updates or comparison questions (such as comparing SLIET with another engineering institute) may not be in the local index yet.
 
-Chosen approach: Search the local document index first, and fall back to Brave Search scoped to `sliet.ac.in` (plus approved external pages for comparisons) when local evidence is thin or the question asks for recent status.
+Chosen approach: Search the local document index first, and fall back to Brave Search with SLIET Longowal context when local evidence is weak, the question is time-sensitive, or a comparison involves external institutes. Returned URLs are separated into official SLIET domains and validated public HTTPS sources.
 
-Why and trade-offs: Local retrieval keeps most queries grounded in archived circulars with known provenance, while live search prevents the assistant from going stale between ingestion runs. The trade-off is that external web results depend on third-party search availability and page structure, so Nyan explicitly marks external information and refuses to invent missing facts.
+Why and trade-offs: Local retrieval keeps most queries grounded in archived circulars with known provenance, while live search prevents the assistant from going stale between ingestion runs. The trade-off is that external web results depend on third-party search availability and page structure, so Nyan distinguishes official SLIET sources from external pages and states what could not be verified when evidence is missing.
 
 ## 6. Resilient external AI service integration
 
 Problem: Both notice ingestion and Nyan depend on third-party AI APIs that enforce rate limits and can return transient errors during bursty traffic or large PDF batches.
 
-Chosen approach: Wrap AI calls behind a shared integration layer that handles transient failures, rate-limit errors, and retries gracefully, alongside fallback paths when non-critical AI steps fail.
+Chosen approach: Wrap AI calls behind a shared integration layer that handles transient errors, quota limits, and fallback paths gracefully when non-critical AI steps fail.
 
-Why and trade-offs: Centralizing AI error handling prevents a single rate-limit error from breaking an entire notice ingestion run or leaving the UI stuck. It adds a thin layer of wrapper logic around the Vercel AI SDK, which is easy to adjust as usage grows.
+Why and trade-offs: Centralizing AI error handling prevents a single quota error from breaking an entire notice ingestion run or leaving the UI stuck. It adds a thin layer of wrapper logic around the Vercel AI SDK, which is easy to adjust as usage grows.
 
-## 7. Ephemeral 24-hour Campus Group Chat
+## 7. Separating persistent Community Boards from real-time Campus Group Chat
 
-Problem: Students wanted a live campus chat room alongside structured discussion boards, but storing unbounded chat history and uploaded media permanently creates moderation, privacy, and storage burdens for a student-maintained project.
+Problem: Students need both permanent, searchable threads for recurring academic questions and a fast real-time chat room for daily campus coordination with media sharing and moderation oversight.
 
-Chosen approach: Use Neon Realtime for live updates and Cloudflare R2 presigned URLs for media uploads, while expiring normal group chat messages and attachments after 24 hours (retaining only reported items briefly for moderation review).
+Chosen approach: Store Community boards in PostgreSQL as structured, publicly readable threads linked to official notices, while running Campus Group Chat (`GC`) over Neon Realtime with direct-to-R2 presigned media uploads and scheduled cleanup of expired moderation audit logs and archived audit media.
 
-Why and trade-offs: A 24-hour window keeps the chat lightweight, lowers ongoing storage needs, and encourages long-lived academic discussions to stay in the structured community boards. Students who want permanent answers or searchable threads are guided toward Community boards or Nyan instead.
+Why and trade-offs: Separating these two modes prevents important exam or hostel answers from getting buried in live chat while keeping `GC` responsive with reactions and read receipts. Keeping moderation audit logs on a bounded retention schedule (defaulting to one year) supports accountability without retaining deleted audit artifacts indefinitely.

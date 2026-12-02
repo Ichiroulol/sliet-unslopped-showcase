@@ -6,3 +6,4 @@ Desktop.ini
 .idea/
 *.tmp
 *.bak
+.env*
