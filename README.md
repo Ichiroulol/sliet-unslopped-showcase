@@ -69,6 +69,22 @@ For a fuller breakdown of component boundaries and data flows, see [Architecture
 
 Nyan uses a retrieval-augmented generation (RAG) pipeline built around institutional SLIET documents so answers stay grounded in verifiable sources.
 
+```mermaid
+flowchart TD
+    Q["Student question"] --> Intent{"Intent check"}
+    Intent -->|"Small talk, off-topic, or ambiguous"| Direct["Direct response without retrieval"]
+    Intent -->|"Institutional SLIET question"| Scope["Apply academic profile scope"]
+    Scope --> Cache{"Cached answer for same scope?"}
+    Cache -->|"Yes"| ReturnCached["Return cached answer with citations"]
+    Cache -->|"No"| Embed["Generate query embedding (Gemini)"]
+    Embed --> Hybrid["Hybrid search in PostgreSQL (pgvector + full-text)"]
+    Hybrid --> Fallback{"Needs live or recent context?"}
+    Fallback -->|"No"| Synthesis["Grounded synthesis (Gemini)"]
+    Fallback -->|"Yes"| WebSearch["Live official-site search (Brave Search)"]
+    WebSearch --> Synthesis
+    Synthesis --> Cite["Map numbered citations to sources"]
+```
+
 1. Scheduled ingestion fetches new circulars from `sliet.ac.in`, validates and archives PDFs in Cloudflare R2, and extracts text page by page.
 2. When a PDF contains scanned pages with little selectable text, only those specific pages are batched to Google Gemini for multimodal transcription into Markdown.
 3. Personal details such as phone numbers, emails, Aadhaar numbers, and PAN numbers are redacted before text is chunked and embedded.

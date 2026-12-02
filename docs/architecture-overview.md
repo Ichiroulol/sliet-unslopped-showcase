@@ -14,6 +14,19 @@ Before requests reach pages or API routes, a request proxy enforces canonical ho
 
 Official SLIET announcements on `sliet.ac.in` frequently arrive as WordPress posts linking to PDF circulars, including scanned image PDFs. A scheduled background job polls the official site for new or updated posts and runs them through an ingestion pipeline.
 
+```mermaid
+flowchart LR
+    Poll["Scheduled poll of sliet.ac.in"] --> Fetch["Validate URL and fetch PDF"]
+    Fetch --> Archive["Archive PDF in Cloudflare R2"]
+    Fetch --> Text["Extract digital text per page"]
+    Text --> ScanCheck{"Low-text scanned pages?"}
+    ScanCheck -->|"No"| Redact["Redact sensitive PII"]
+    ScanCheck -->|"Yes"| OCR["Transcribe scanned pages (Gemini)"]
+    OCR --> Redact
+    Redact --> Index["Chunk and embed into PostgreSQL + pgvector"]
+    Redact --> Extract["Extract summary, audience, and deadlines"]
+```
+
 1. External URLs are validated and fetched with safety checks against private network addresses, file size limits, and PDF file headers before any processing happens.
 2. Original PDFs are archived in Cloudflare R2 so students can still open documents even if official links change or go down.
 3. Digital text is extracted page by page using a PDF parser. If a page contains too little extractable text (typical of scanned circulars), only that subset of pages is sent to Gemini for multimodal transcription into Markdown.
@@ -23,6 +36,21 @@ Official SLIET announcements on `sliet.ac.in` frequently arrive as WordPress pos
 ## Nyan RAG pipeline
 
 Nyan is designed to answer questions about SLIET Longowal and the SLIET Unslopped platform using retrieved institutional evidence.
+
+```mermaid
+flowchart TD
+    Ask["Authenticated user question"] --> Intent{"Intent filter"}
+    Intent -->|"Greeting, off-topic, or unclear"| FastReply["Immediate reply (skips retrieval)"]
+    Intent -->|"SLIET-related"| Profile["Scope by academic profile"]
+    Profile --> Cache{"Scoped cache hit?"}
+    Cache -->|"Hit"| Out["Return answer + numbered citations"]
+    Cache -->|"Miss"| Search["Query embedding + PostgreSQL hybrid search (pgvector + full-text)"]
+    Search --> Web{"Needs live or comparison data?"}
+    Web -->|"Yes"| Brave["Live site:sliet.ac.in search (Brave Search)"]
+    Web -->|"No"| LLM["Grounded synthesis (Gemini)"]
+    Brave --> LLM
+    LLM --> Out
+```
 
 When a signed-in user submits a question, the backend runs an intent check first. Casual greetings, off-topic questions, and ambiguous prompts are handled directly without running query embeddings or database searches. Institutional questions proceed through retrieval and synthesis:
 
